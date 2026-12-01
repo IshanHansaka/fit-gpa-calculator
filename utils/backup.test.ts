@@ -51,6 +51,21 @@ describe("JSON backup validation", () => {
     expect(backup.semesters[0].modules[0].credits).toBe("3");
   });
 
+  it("requires exportedAt and normalizes missing degree metadata", () => {
+    const backup = JSON.parse(validBackup()) as Record<string, unknown>;
+    delete backup.degree;
+    expect(validateJsonBackup(JSON.stringify(backup)).degree).toBeNull();
+
+    delete backup.exportedAt;
+    expect(() => validateJsonBackup(JSON.stringify(backup))).toThrow(
+      "Invalid export date metadata",
+    );
+    backup.exportedAt = null;
+    expect(() => validateJsonBackup(JSON.stringify(backup))).toThrow(
+      "Invalid export date metadata",
+    );
+  });
+
   it("rejects malformed JSON and invalid top-level values", () => {
     expect(() => validateJsonBackup("{")).toThrow("File is not valid JSON.");
     expect(() => validateJsonBackup("null")).toThrow("Invalid backup format.");
@@ -113,6 +128,7 @@ describe("JSON backup validation", () => {
       validateJsonBackup(
         JSON.stringify({
           version: "1.0",
+          exportedAt: "2026-12-01T00:00:00.000Z",
           degree: null,
           semesters: [{ id: 1, level: 1, semester: 1, modules: [module] }],
         }),
@@ -146,6 +162,7 @@ describe("JSON backup validation", () => {
       validateJsonBackup(
         JSON.stringify({
           version: "1.0",
+          exportedAt: "2026-12-01T00:00:00.000Z",
           degree: null,
           semesters: [{ id: 1, level: 1, semester: 1, modules: [module] }],
         }),

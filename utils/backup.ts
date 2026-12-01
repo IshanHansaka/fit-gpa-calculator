@@ -119,5 +119,13 @@ export function validateJsonBackup(rawText: string): GpaBackupV1 {
     }
   }
 
+  if (typeof data.exportedAt !== "string") {
+    throw new Error("Invalid export date metadata in backup.");
+  }
+
+  if (data.degree === undefined) {
+    data.degree = null;
+  }
+
   return parsed as GpaBackupV1;
 }
