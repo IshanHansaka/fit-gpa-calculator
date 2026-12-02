@@ -66,6 +66,30 @@ describe("JSON backup validation", () => {
     );
   });
 
+  it.each([
+    ["malformed timestamp", "not-a-timestamp"],
+    ["empty timestamp", ""],
+    ["impossible calendar date", "2026-02-30T00:00:00.000Z"],
+    ["out-of-range hour", "2026-12-01T24:00:00.000Z"],
+    ["out-of-range offset", "2026-12-01T00:00:00+14:30"],
+  ])("rejects an %s", (_description, exportedAt) => {
+    const backup = JSON.parse(validBackup());
+    backup.exportedAt = exportedAt;
+
+    expect(() => validateJsonBackup(JSON.stringify(backup))).toThrow(
+      "Invalid export date metadata",
+    );
+  });
+
+  it("accepts ISO timestamps with a valid timezone offset", () => {
+    const backup = JSON.parse(validBackup());
+    backup.exportedAt = "2024-02-29T23:59:59+05:30";
+
+    expect(validateJsonBackup(JSON.stringify(backup)).exportedAt).toBe(
+      "2024-02-29T23:59:59+05:30",
+    );
+  });
+
   it("rejects malformed JSON and invalid top-level values", () => {
     expect(() => validateJsonBackup("{")).toThrow("File is not valid JSON.");
     expect(() => validateJsonBackup("null")).toThrow("Invalid backup format.");
