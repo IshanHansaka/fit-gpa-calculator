@@ -3,6 +3,10 @@ import { ModuleType, SemesterType } from "@/types/Semester";
 
 export type DegreeCode = "IT" | "ITM" | "AI";
 
+export function hasFailedOrIncompleteGrade(modules: ModuleType[]): boolean {
+  return modules.some((module) => module.grade === "F" || module.grade === "I");
+}
+
 export function gradeForMark(mark: number): { grade: string; point: number } {
   if (!Number.isFinite(mark) || mark < 0) {
     return { grade: "F", point: 0 };
@@ -31,7 +35,6 @@ export function calculateSgpa(modules: ModuleType[]): number {
 
   for (const module of modules) {
     if (module.gpa !== "GPA") continue;
-    if (module.grade === "N" || module.grade === "W") continue;
 
     const moduleCredits = Number(module.credits);
     if (!Number.isFinite(moduleCredits) || moduleCredits < 0) continue;
@@ -50,7 +53,6 @@ export function calculateCumulativeGpa(semesters: SemesterType[]): number {
   for (const semester of semesters) {
     for (const module of semester.modules) {
       if (module.gpa !== "GPA") continue;
-      if (module.grade === "N" || module.grade === "W") continue;
 
       const moduleCredits = Number(module.credits);
       if (!Number.isFinite(moduleCredits) || moduleCredits < 0) continue;
@@ -72,7 +74,6 @@ export function calculateOgpaWithElectiveCap(
   for (const semester of semesters) {
     for (const module of semester.modules) {
       if (module.gpa !== "GPA") continue;
-      if (module.grade === "N" || module.grade === "W") continue;
 
       const credits = Number(module.credits);
       if (!Number.isFinite(credits) || credits < 0) continue;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { gradeToPoint } from "../constants/grades";
+import { gradeOptions, gradeToPoint } from "../constants/grades";
 import { ModuleType, SemesterType } from "../types/Semester";
 import {
   calculateCumulativeGpa,
@@ -8,6 +8,7 @@ import {
   classifyDegree,
   exceedsSemesterCreditCap,
   gradeForMark,
+  hasFailedOrIncompleteGrade,
   isDeansListEligible,
   isEligibleForGraduation,
   isFullTimeStudent,
@@ -53,6 +54,20 @@ describe("MOD-01 grade assignment", () => {
     expect(gradeToPoint.F).toBe(0);
     expect(gradeForMark(-1)).toEqual({ grade: "F", point: 0 });
     expect(gradeForMark(Number.NaN)).toEqual({ grade: "F", point: 0 });
+    expect(gradeOptions).toEqual([
+      "A+",
+      "A",
+      "A-",
+      "B+",
+      "B",
+      "B-",
+      "C+",
+      "C",
+      "C-",
+      "D",
+      "F",
+      "I",
+    ]);
   });
 });
 
@@ -75,15 +90,8 @@ describe("SGPA-01 to SGPA-03", () => {
     ).toBe(1.33);
   });
 
-  it("excludes NGPA, N, and W modules", () => {
-    expect(
-      calculateSgpa([
-        module(3, "A"),
-        module(3, "A", "NGPA"),
-        module(3, "N"),
-        module(3, "W"),
-      ]),
-    ).toBe(4);
+  it("excludes NGPA modules", () => {
+    expect(calculateSgpa([module(3, "A"), module(3, "A", "NGPA")])).toBe(4);
   });
 
   it("returns zero for no GPA credits", () => {
@@ -112,8 +120,6 @@ describe("CGPA-01 and elective capping", () => {
           semester: 1,
           modules: [
             module(3, "A", "NGPA"),
-            module(3, "N"),
-            module(3, "W"),
             module(-1, "A"),
             module(Number.NaN, "A"),
           ],
@@ -153,6 +159,12 @@ describe("CGPA-01 and elective capping", () => {
 });
 
 describe("Dean's List", () => {
+  it("detects F and I grades in GPA and NGPA modules", () => {
+    expect(hasFailedOrIncompleteGrade([module(3, "A")])).toBe(false);
+    expect(hasFailedOrIncompleteGrade([module(3, "F", "NGPA")])).toBe(true);
+    expect(hasFailedOrIncompleteGrade([module(3, "I")])).toBe(true);
+  });
+
   it("accepts the standard boundary", () => {
     expect(
       isDeansListEligible({

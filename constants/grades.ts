@@ -11,8 +11,6 @@ export const gradeToPoint: Record<string, number> = {
   D: 1.0,
   F: 0.0,
   I: 0.0,
-  N: 0.0,
-  W: 0.0,
 };
 
 export const gradeOptions = Object.keys(gradeToPoint);
