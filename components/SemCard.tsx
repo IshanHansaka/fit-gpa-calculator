@@ -1,12 +1,13 @@
-import Image from 'next/image';
-import Module from './Module';
+import Image from "next/image";
+import Module from "./Module";
 import {
   gradeToPoint,
   DEAN_LIST_MIN_GPA,
   DEAN_LIST_MIN_CREDITS,
   MAX_MODULES_PER_SEMESTER,
-} from '@/constants/grades';
-import { ModuleType } from '@/types/Semester';
+} from "@/constants/grades";
+import { ModuleType } from "@/types/Semester";
+import { hasFailedOrIncompleteGrade } from "@/utils/calculations";
 
 interface SemCardProps {
   level: number;
@@ -24,10 +25,10 @@ const SemCard: React.FC<SemCardProps> = ({
   const handleAddModule = () => {
     if (modules.length < MAX_MODULES_PER_SEMESTER) {
       const newModule: ModuleType = {
-        name: '',
-        gpa: 'GPA',
-        credits: '',
-        grade: '',
+        name: "",
+        gpa: "GPA",
+        credits: "",
+        grade: "",
       };
       onModulesChange([...modules, newModule]);
     }
@@ -41,7 +42,7 @@ const SemCard: React.FC<SemCardProps> = ({
   const handleModuleChange = (
     index: number,
     field: keyof ModuleType,
-    value: string | number
+    value: string | number,
   ) => {
     const updatedModules = [...modules];
     updatedModules[index] = { ...updatedModules[index], [field]: value };
@@ -50,19 +51,19 @@ const SemCard: React.FC<SemCardProps> = ({
 
   const totalGPACredits = modules.reduce((total, module) => {
     const credits = parseFloat(module.credits) || 0;
-    return module.gpa === 'GPA' ? total + credits : total;
+    return module.gpa === "GPA" ? total + credits : total;
   }, 0);
 
   const totalGradePoints = modules.reduce((total, module) => {
     const credits = parseFloat(module.credits) || 0;
     const gradePoint = gradeToPoint[module.grade] || 0;
-    return module.gpa === 'GPA' ? total + gradePoint * credits : total;
+    return module.gpa === "GPA" ? total + gradePoint * credits : total;
   }, 0);
 
   const semesterGPA =
     totalGPACredits > 0
       ? (totalGradePoints / totalGPACredits).toFixed(2)
-      : '0.00';
+      : "0.00";
 
   return (
     <div className="bg-fuchsia-50 dark:bg-slate-900 p-4 rounded-lg shadow-lg mb-6">
@@ -75,7 +76,7 @@ const SemCard: React.FC<SemCardProps> = ({
             Total GPA Credits: {totalGPACredits}
           </div>
           <div className="mb-2 text-xs md:text-sm text-gray-700 dark:text-gray-300">
-            Semester GPA:{' '}
+            Semester GPA:{" "}
             <span className="font-semibold text-fuchsia-600 dark:text-fuchsia-400">
               {semesterGPA}
             </span>
@@ -84,7 +85,8 @@ const SemCard: React.FC<SemCardProps> = ({
       </div>
 
       {parseFloat(semesterGPA) >= DEAN_LIST_MIN_GPA &&
-        totalGPACredits >= DEAN_LIST_MIN_CREDITS && (
+        totalGPACredits >= DEAN_LIST_MIN_CREDITS &&
+        !hasFailedOrIncompleteGrade(modules) && (
           <div className="text-green-600 dark:text-green-400 font-semibold text-xs md:text-lg mt-2">
             Congratulations! You are on the Dean&apos;s List 🎉
           </div>
