@@ -13,6 +13,10 @@ import ConfirmDialog from "../components/ConfirmDialog";
 import Toast, { ToastState } from "../components/Toast";
 import { downloadJsonBackup, validateJsonBackup } from "@/utils/backup";
 import {
+  calculateGradedCredits,
+  hasEnteredGrade,
+} from "@/utils/calculations";
+import {
   degreeMap,
   degreeMapByCode,
   Degree,
@@ -84,7 +88,7 @@ export default function Home() {
         const gradePoint = gradeToPoint[module.grade] || 0;
 
         if (module.gpa === "GPA") {
-          totalGPACredits += credits;
+          if (!hasEnteredGrade(module)) return;
           totalGradePoints += gradePoint * credits;
         } else if (module.gpa === "NGPA") {
           totalNGPACredits += credits;
