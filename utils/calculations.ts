@@ -21,8 +21,8 @@ export function getClassStatus(
 ): string {
   if (totalGradedCredits < 135) return "Pending";
   if (overallGPA >= 3.7) return "First Class";
-  if (overallGPA >= 3.3) return "Second Class (Upper Division)";
-  if (overallGPA >= 3.0) return "Second Class (Lower Division)";
+  if (overallGPA >= 3.3) return "Second Class - Upper Division";
+  if (overallGPA >= 3.0) return "Second Class - Lower Division";
   if (overallGPA >= 2.0) return "Pass";
   return "Fail";
 }
