@@ -3,6 +3,61 @@ import { ModuleType, SemesterType } from "@/types/Semester";
 
 export type DegreeCode = "IT" | "ITM" | "AI";
 
+/** A module only counts once a grade has been entered for it (#16). */
+export function hasEnteredGrade(mod: ModuleType): boolean {
+  return mod.grade !== "" && gradeToPoint[mod.grade] !== undefined;
+}
+
+export interface GradedCredits {
+  gpaCredits: number;
+  ngpaCredits: number;
+  gradePoints: number;
+}
+
+/**
+ * Credit totals over graded modules only: a template module without a
+ * grade contributes neither to the GPA denominator nor to the credit
+ * threshold used for class eligibility (#16, Option 2).
+ */
+export function calculateGradedCredits(modules: ModuleType[]): GradedCredits {
+  let gpaCredits = 0;
+  let ngpaCredits = 0;
+  let gradePoints = 0;
+
+  for (const mod of modules) {
+    if (!hasEnteredGrade(mod)) continue;
+
+    const credits = Number(mod.credits);
+    if (!Number.isFinite(credits) || credits < 0) continue;
+
+    if (mod.gpa === "GPA") {
+      gpaCredits += credits;
+      gradePoints += gradeToPoint[mod.grade] * credits;
+    } else if (mod.gpa === "NGPA") {
+      ngpaCredits += credits;
+    }
+  }
+
+  return { gpaCredits, ngpaCredits, gradePoints };
+}
+
+/**
+ * Class status from graded credits: "Pending" until at least 135 graded
+ * credits are available, so an ungraded template never shows "Fail" (#16).
+ */
+export function getClassStatus(
+  totalGradedCredits: number,
+  overallGPA: number,
+): string {
+  if (totalGradedCredits < 135) return "Pending";
+  if (overallGPA >= 3.7) return "First Class";
+  if (overallGPA >= 3.3) return "Second Class - Upper Division";
+  if (overallGPA >= 3) return "Second Class - Lower Division";
+  if (overallGPA >= 2) return "Pass";
+  if (overallGPA >= 0) return "Fail";
+  return "Error";
+}
+
 export function hasFailedOrIncompleteGrade(modules: ModuleType[]): boolean {
   return modules.some((module) => module.grade === "F" || module.grade === "I");
 }
@@ -34,7 +89,7 @@ export function calculateSgpa(modules: ModuleType[]): number {
   let gradePoints = 0;
 
   for (const module of modules) {
-    if (module.gpa !== "GPA") continue;
+    if (module.gpa !== "GPA" || !hasEnteredGrade(module)) continue;
 
     const moduleCredits = Number(module.credits);
     if (!Number.isFinite(moduleCredits) || moduleCredits < 0) continue;
@@ -52,7 +107,7 @@ export function calculateCumulativeGpa(semesters: SemesterType[]): number {
 
   for (const semester of semesters) {
     for (const module of semester.modules) {
-      if (module.gpa !== "GPA") continue;
+      if (module.gpa !== "GPA" || !hasEnteredGrade(module)) continue;
 
       const moduleCredits = Number(module.credits);
       if (!Number.isFinite(moduleCredits) || moduleCredits < 0) continue;
@@ -73,7 +128,7 @@ export function calculateOgpaWithElectiveCap(
 
   for (const semester of semesters) {
     for (const module of semester.modules) {
-      if (module.gpa !== "GPA") continue;
+      if (module.gpa !== "GPA" || !hasEnteredGrade(module)) continue;
 
       const credits = Number(module.credits);
       if (!Number.isFinite(credits) || credits < 0) continue;
