@@ -71,7 +71,10 @@ export default function Home() {
   }, [semesters]);
 
   const calculateCreditsAndGPA = (semesters: SemesterType[]) => {
-    let totalGPACredits = 0;
+    let totalGPACredits = semesters.reduce(
+      (total, semester) => total + calculateGradedCredits(semester.modules),
+      0
+    );
     let totalNGPACredits = 0;
     let totalGradePoints = 0;
 
@@ -330,13 +333,13 @@ export default function Home() {
               }
 
               // Semester GPA
-              let semGPACredits = 0;
+              let semGPACredits = calculateGradedCredits(semester.modules);
               let semGradePoints = 0;
               semester.modules.forEach((module) => {
                 const credits = parseFloat(module.credits) || 0;
                 const gradePoint = gradeToPoint[module.grade] || 0;
                 if (module.gpa === "GPA") {
-                  semGPACredits += credits;
+                  if (!hasEnteredGrade(module)) return;
                   semGradePoints += gradePoint * credits;
                 }
               });
