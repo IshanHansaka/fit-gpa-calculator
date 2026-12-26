@@ -7,7 +7,11 @@ import {
   MAX_MODULES_PER_SEMESTER,
 } from "@/constants/grades";
 import { ModuleType } from "@/types/Semester";
-import { hasFailedOrIncompleteGrade } from "@/utils/calculations";
+import {
+  calculateGradedCredits,
+  hasEnteredGrade,
+  hasFailedOrIncompleteGrade,
+} from "@/utils/calculations";
 
 interface SemCardProps {
   level: number;
@@ -49,15 +53,14 @@ const SemCard: React.FC<SemCardProps> = ({
     onModulesChange(updatedModules);
   };
 
-  const totalGPACredits = modules.reduce((total, module) => {
-    const credits = parseFloat(module.credits) || 0;
-    return module.gpa === "GPA" ? total + credits : total;
-  }, 0);
+  const totalGPACredits = calculateGradedCredits(modules);
 
   const totalGradePoints = modules.reduce((total, module) => {
     const credits = parseFloat(module.credits) || 0;
     const gradePoint = gradeToPoint[module.grade] || 0;
-    return module.gpa === "GPA" ? total + gradePoint * credits : total;
+    return module.gpa === "GPA" && hasEnteredGrade(module)
+      ? total + gradePoint * credits
+      : total;
   }, 0);
 
   const semesterGPA =
