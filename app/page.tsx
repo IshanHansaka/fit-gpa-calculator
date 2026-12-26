@@ -6,16 +6,12 @@ import Class from "../components/Class";
 import Semester from "../components/Semester";
 import Table from "../components/Table";
 import DownloadPDF from "../components/DownloadPDF";
-import { gradeToPoint } from "@/constants/grades";
+import { calculateGradedCredits } from "@/utils/calculations";
 import { SemesterType, ModuleType } from "@/types/Semester";
 import HtmlImporter from "../components/HtmlImporter";
 import ConfirmDialog from "../components/ConfirmDialog";
 import Toast, { ToastState } from "../components/Toast";
 import { downloadJsonBackup, validateJsonBackup } from "@/utils/backup";
-import {
-  calculateGradedCredits,
-  hasEnteredGrade,
-} from "@/utils/calculations";
 import {
   degreeMap,
   degreeMapByCode,
@@ -75,25 +71,18 @@ export default function Home() {
   }, [semesters]);
 
   const calculateCreditsAndGPA = (semesters: SemesterType[]) => {
-    let totalGPACredits = semesters.reduce(
-      (total, semester) => total + calculateGradedCredits(semester.modules),
-      0
-    );
+    let totalGPACredits = 0;
     let totalNGPACredits = 0;
     let totalGradePoints = 0;
 
+    // Only modules with an entered grade count (#16, Option 2), so an
+    // ungraded semester template cannot dilute the GPA or trip the
+    // 135-credit class threshold.
     semesters.forEach((semester) => {
-      semester.modules.forEach((module) => {
-        const credits = parseFloat(module.credits) || 0;
-        const gradePoint = gradeToPoint[module.grade] || 0;
-
-        if (module.gpa === "GPA") {
-          if (!hasEnteredGrade(module)) return;
-          totalGradePoints += gradePoint * credits;
-        } else if (module.gpa === "NGPA") {
-          totalNGPACredits += credits;
-        }
-      });
+      const graded = calculateGradedCredits(semester.modules);
+      totalGPACredits += graded.gpaCredits;
+      totalNGPACredits += graded.ngpaCredits;
+      totalGradePoints += graded.gradePoints;
     });
 
     const semesterGPA =
@@ -336,17 +325,9 @@ export default function Home() {
                 html += `</tbody></table>`;
               }
 
-              // Semester GPA
-              let semGPACredits = calculateGradedCredits(semester.modules);
-              let semGradePoints = 0;
-              semester.modules.forEach((module) => {
-                const credits = parseFloat(module.credits) || 0;
-                const gradePoint = gradeToPoint[module.grade] || 0;
-                if (module.gpa === "GPA") {
-                  if (!hasEnteredGrade(module)) return;
-                  semGradePoints += gradePoint * credits;
-                }
-              });
+              // Semester GPA over graded modules only (#16)
+              const { gpaCredits: semGPACredits, gradePoints: semGradePoints } =
+                calculateGradedCredits(semester.modules);
               const semesterGPA =
                 semGPACredits > 0
                   ? (semGradePoints / semGPACredits).toFixed(2)

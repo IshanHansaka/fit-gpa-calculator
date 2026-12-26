@@ -4,11 +4,11 @@ import { ModuleType, SemesterType } from "../types/Semester";
 import {
   calculateCumulativeGpa,
   calculateGradedCredits,
+  getClassStatus,
   calculateOgpaWithElectiveCap,
   calculateSgpa,
   classifyDegree,
   exceedsSemesterCreditCap,
-  getClassStatus,
   gradeForMark,
   hasFailedOrIncompleteGrade,
   isDeansListEligible,
@@ -326,43 +326,59 @@ describe("LOAD-01 to LOAD-03", () => {
     expect(matchesSemesterNorm("AI", 8, 35.6)).toBe(false);
   });
 
-  describe("graded credits only", () => {
-  it("excludes ungraded template modules from graded credits", () => {
-    const modules = [module(3, "A"), module(165, ""), module(2, "", "NGPA")];
-    expect(calculateGradedCredits(modules)).toBe(3);
-  });
-
-  it("stays Pending when no grades are entered", () => {
-    const modules = [module(165, "")];
-    expect(getClassStatus(calculateGradedCredits(modules), 0)).toBe("Pending");
-  });
-
-  it("only fails at 135 graded credits with GPA below 2", () => {
-    expect(getClassStatus(134.5, 1.5)).toBe("Pending");
-    expect(getClassStatus(135, 1.5)).toBe("Fail");
-    expect(getClassStatus(135, 2)).toBe("Pass");
-    expect(getClassStatus(135, 3.7)).toBe("First Class");
-  });
-
-  it("does not let ungraded modules dilute SGPA or CGPA", () => {
-    const modules = [module(3, "A"), module(30, "")];
-    expect(calculateSgpa(modules)).toBe(4);
-    expect(
-      calculateCumulativeGpa([{ id: 1, level: 1, semester: 1, modules }])
-    ).toBe(4);
-  });
-
-  it("still counts an entered F and graded NGPA modules", () => {
-    const modules = [module(3, "F"), module(3, "A"), module(2, "A", "NGPA")];
-    expect(calculateGradedCredits(modules)).toBe(6);
-    expect(calculateSgpa(modules)).toBe(2);
-  });
-});
-
-describe("semester norms", () => {
   it("contains every specification norm", () => {
     expect(Object.keys(semesterNorms.IT)).toHaveLength(8);
     expect(Object.keys(semesterNorms.ITM)).toHaveLength(8);
     expect(Object.keys(semesterNorms.AI)).toHaveLength(8);
+  });
+});
+
+describe("graded credits only (#16)", () => {
+  it("excludes ungraded template modules from credit totals", () => {
+    // A full IT/AI-style template carries >= 135 credits before any
+    // grade is entered; none of them may count yet.
+    const template = [module(100, ""), module(50, ""), module(15, "", "NGPA")];
+    expect(calculateGradedCredits(template)).toEqual({
+      gpaCredits: 0,
+      ngpaCredits: 0,
+      gradePoints: 0,
+    });
+  });
+
+  it("keeps the class Pending with no grades, however many template credits", () => {
+    const { gpaCredits, ngpaCredits } = calculateGradedCredits([
+      module(150, ""),
+      module(15, "", "NGPA"),
+    ]);
+    expect(getClassStatus(gpaCredits + ngpaCredits, 0)).toBe("Pending");
+  });
+
+  it("shows Fail only at 135 graded credits with a GPA below 2.0", () => {
+    const graded = calculateGradedCredits([module(135, "D")]);
+    const ogpa = graded.gradePoints / graded.gpaCredits;
+    expect(ogpa).toBe(1);
+    expect(getClassStatus(graded.gpaCredits + graded.ngpaCredits, ogpa)).toBe(
+      "Fail",
+    );
+    expect(getClassStatus(134.5, 1)).toBe("Pending");
+    expect(getClassStatus(135, 2)).toBe("Pass");
+    expect(getClassStatus(135, 3.7)).toBe("First Class");
+  });
+
+  it("does not let ungraded modules dilute a real GPA", () => {
+    const modules = [module(3, "A"), module(100, "")];
+    expect(calculateSgpa(modules)).toBe(4);
+    expect(
+      calculateCumulativeGpa([
+        { id: 1, level: 1, semester: 1, modules },
+      ]),
+    ).toBe(4);
+    expect(calculateGradedCredits(modules).gpaCredits).toBe(3);
+  });
+
+  it("still counts entered F grades and graded NGPA modules", () => {
+    expect(
+      calculateGradedCredits([module(3, "F"), module(2, "A", "NGPA")]),
+    ).toEqual({ gpaCredits: 3, ngpaCredits: 2, gradePoints: 0 });
   });
 });

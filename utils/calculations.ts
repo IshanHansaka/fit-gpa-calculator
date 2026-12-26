@@ -3,28 +3,59 @@ import { ModuleType, SemesterType } from "@/types/Semester";
 
 export type DegreeCode = "IT" | "ITM" | "AI";
 
-export function hasEnteredGrade(module: ModuleType): boolean {
-  return typeof module.grade === "string" && module.grade.trim() !== "";
+/** A module only counts once a grade has been entered for it (#16). */
+export function hasEnteredGrade(mod: ModuleType): boolean {
+  return mod.grade !== "" && gradeToPoint[mod.grade] !== undefined;
 }
 
-export function calculateGradedCredits(modules: ModuleType[]): number {
-  return modules.reduce((total, module) => {
-    if (module.gpa !== "GPA" || !hasEnteredGrade(module)) return total;
-    const credits = Number(module.credits);
-    return Number.isFinite(credits) && credits >= 0 ? total + credits : total;
-  }, 0);
+export interface GradedCredits {
+  gpaCredits: number;
+  ngpaCredits: number;
+  gradePoints: number;
 }
 
+/**
+ * Credit totals over graded modules only: a template module without a
+ * grade contributes neither to the GPA denominator nor to the credit
+ * threshold used for class eligibility (#16, Option 2).
+ */
+export function calculateGradedCredits(modules: ModuleType[]): GradedCredits {
+  let gpaCredits = 0;
+  let ngpaCredits = 0;
+  let gradePoints = 0;
+
+  for (const mod of modules) {
+    if (!hasEnteredGrade(mod)) continue;
+
+    const credits = Number(mod.credits);
+    if (!Number.isFinite(credits) || credits < 0) continue;
+
+    if (mod.gpa === "GPA") {
+      gpaCredits += credits;
+      gradePoints += gradeToPoint[mod.grade] * credits;
+    } else if (mod.gpa === "NGPA") {
+      ngpaCredits += credits;
+    }
+  }
+
+  return { gpaCredits, ngpaCredits, gradePoints };
+}
+
+/**
+ * Class status from graded credits: "Pending" until at least 135 graded
+ * credits are available, so an ungraded template never shows "Fail" (#16).
+ */
 export function getClassStatus(
   totalGradedCredits: number,
-  overallGPA: number
+  overallGPA: number,
 ): string {
   if (totalGradedCredits < 135) return "Pending";
   if (overallGPA >= 3.7) return "First Class";
   if (overallGPA >= 3.3) return "Second Class - Upper Division";
-  if (overallGPA >= 3.0) return "Second Class - Lower Division";
-  if (overallGPA >= 2.0) return "Pass";
-  return "Fail";
+  if (overallGPA >= 3) return "Second Class - Lower Division";
+  if (overallGPA >= 2) return "Pass";
+  if (overallGPA >= 0) return "Fail";
+  return "Error";
 }
 
 export function hasFailedOrIncompleteGrade(modules: ModuleType[]): boolean {

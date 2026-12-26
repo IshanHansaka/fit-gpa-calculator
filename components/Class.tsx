@@ -12,8 +12,10 @@ const Class: React.FC<ClassProps> = ({
   totalNGPACredits,
   overallGPA,
 }) => {
-  const totalCredits = totalGPACredits;
-  const className = getClassStatus(totalGPACredits, overallGPA);
+  // Totals are graded credits only (#16), so the status stays
+  // "Pending" until 135 graded credits are available.
+  const totalCredits = totalGPACredits + totalNGPACredits;
+  const className = getClassStatus(totalCredits, overallGPA);
 
   const getClassDescription = (tier: string) => {
     switch (tier) {
