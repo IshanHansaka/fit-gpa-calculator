@@ -3,6 +3,30 @@ import { ModuleType, SemesterType } from "@/types/Semester";
 
 export type DegreeCode = "IT" | "ITM" | "AI";
 
+export function hasEnteredGrade(module: ModuleType): boolean {
+  return typeof module.grade === "string" && module.grade.trim() !== "";
+}
+
+export function calculateGradedCredits(modules: ModuleType[]): number {
+  return modules.reduce((total, module) => {
+    if (module.gpa !== "GPA" || !hasEnteredGrade(module)) return total;
+    const credits = Number(module.credits);
+    return Number.isFinite(credits) && credits >= 0 ? total + credits : total;
+  }, 0);
+}
+
+export function getClassStatus(
+  totalGradedCredits: number,
+  overallGPA: number
+): string {
+  if (totalGradedCredits < 135) return "Pending";
+  if (overallGPA >= 3.7) return "First Class";
+  if (overallGPA >= 3.3) return "Second Class (Upper Division)";
+  if (overallGPA >= 3.0) return "Second Class (Lower Division)";
+  if (overallGPA >= 2.0) return "Pass";
+  return "Fail";
+}
+
 export function hasFailedOrIncompleteGrade(modules: ModuleType[]): boolean {
   return modules.some((module) => module.grade === "F" || module.grade === "I");
 }
@@ -34,7 +58,7 @@ export function calculateSgpa(modules: ModuleType[]): number {
   let gradePoints = 0;
 
   for (const module of modules) {
-    if (module.gpa !== "GPA") continue;
+    if (module.gpa !== "GPA" || !hasEnteredGrade(module)) continue;
 
     const moduleCredits = Number(module.credits);
     if (!Number.isFinite(moduleCredits) || moduleCredits < 0) continue;
@@ -52,7 +76,7 @@ export function calculateCumulativeGpa(semesters: SemesterType[]): number {
 
   for (const semester of semesters) {
     for (const module of semester.modules) {
-      if (module.gpa !== "GPA") continue;
+      if (module.gpa !== "GPA" || !hasEnteredGrade(module)) continue;
 
       const moduleCredits = Number(module.credits);
       if (!Number.isFinite(moduleCredits) || moduleCredits < 0) continue;
@@ -73,7 +97,7 @@ export function calculateOgpaWithElectiveCap(
 
   for (const semester of semesters) {
     for (const module of semester.modules) {
-      if (module.gpa !== "GPA") continue;
+      if (module.gpa !== "GPA" || !hasEnteredGrade(module)) continue;
 
       const credits = Number(module.credits);
       if (!Number.isFinite(credits) || credits < 0) continue;
