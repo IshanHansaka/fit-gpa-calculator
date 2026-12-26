@@ -3,10 +3,12 @@ import { gradeOptions, gradeToPoint } from "../constants/grades";
 import { ModuleType, SemesterType } from "../types/Semester";
 import {
   calculateCumulativeGpa,
+  calculateGradedCredits,
   calculateOgpaWithElectiveCap,
   calculateSgpa,
   classifyDegree,
   exceedsSemesterCreditCap,
+  getClassStatus,
   gradeForMark,
   hasFailedOrIncompleteGrade,
   isDeansListEligible,
