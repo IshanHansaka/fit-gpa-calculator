@@ -9,6 +9,7 @@ interface ClassProps {
 
 const Class: React.FC<ClassProps> = ({
   totalGPACredits,
+  totalNGPACredits,
   overallGPA,
 }) => {
   const totalCredits = totalGPACredits;
