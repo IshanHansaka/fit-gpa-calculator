@@ -1,4 +1,5 @@
 import ClassCard from "./ClassCard";
+import { getClassStatus } from "@/utils/calculations";
 
 interface ClassProps {
   totalGPACredits: number;
@@ -8,24 +9,10 @@ interface ClassProps {
 
 const Class: React.FC<ClassProps> = ({
   totalGPACredits,
-  totalNGPACredits,
   overallGPA,
 }) => {
-  const totalCredits = totalGPACredits + totalNGPACredits;
-  const className =
-    totalCredits < 135
-      ? "Pending"
-      : overallGPA >= 3.7
-      ? "First Class"
-      : overallGPA >= 3.3
-      ? "Second Class - Upper Division"
-      : overallGPA >= 3
-      ? "Second Class - Lower Division"
-      : overallGPA >= 2
-      ? "Pass"
-      : overallGPA >= 0
-      ? "Fail"
-      : "Error";
+  const totalCredits = totalGPACredits;
+  const className = getClassStatus(totalGPACredits, overallGPA);
 
   const getClassDescription = (tier: string) => {
     switch (tier) {
