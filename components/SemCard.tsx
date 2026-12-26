@@ -1,13 +1,15 @@
 import Image from "next/image";
 import Module from "./Module";
 import {
-  gradeToPoint,
   DEAN_LIST_MIN_GPA,
   DEAN_LIST_MIN_CREDITS,
   MAX_MODULES_PER_SEMESTER,
 } from "@/constants/grades";
 import { ModuleType } from "@/types/Semester";
-import { hasFailedOrIncompleteGrade } from "@/utils/calculations";
+import {
+  calculateGradedCredits,
+  hasFailedOrIncompleteGrade,
+} from "@/utils/calculations";
 
 interface SemCardProps {
   level: number;
@@ -49,16 +51,10 @@ const SemCard: React.FC<SemCardProps> = ({
     onModulesChange(updatedModules);
   };
 
-  const totalGPACredits = modules.reduce((total, module) => {
-    const credits = parseFloat(module.credits) || 0;
-    return module.gpa === "GPA" ? total + credits : total;
-  }, 0);
-
-  const totalGradePoints = modules.reduce((total, module) => {
-    const credits = parseFloat(module.credits) || 0;
-    const gradePoint = gradeToPoint[module.grade] || 0;
-    return module.gpa === "GPA" ? total + gradePoint * credits : total;
-  }, 0);
+  // Graded modules only (#16, Option 2): ungraded template modules do
+  // not dilute the semester GPA or its credit total.
+  const { gpaCredits: totalGPACredits, gradePoints: totalGradePoints } =
+    calculateGradedCredits(modules);
 
   const semesterGPA =
     totalGPACredits > 0
